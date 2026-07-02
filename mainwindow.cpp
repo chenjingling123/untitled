@@ -148,7 +148,17 @@ void MainWindow::initUI()
     // 左侧面板
     QWidget *annoWidget = new QWidget(this);
     QVBoxLayout *annoLayout = new QVBoxLayout(annoWidget);
-    annoWidget->setFixedWidth(320);
+    annoWidget->setMinimumWidth(390);
+    annoWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+    annoWidget->setStyleSheet(
+        "QGroupBox { margin-top: 10px; }"
+        "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }"
+        "QPushButton { min-height: 28px; }"
+        "QLineEdit, QComboBox { min-height: 24px; }"
+    );
+    annoLayout->setSpacing(12);
+    annoLayout->setContentsMargins(10, 10, 10, 10);
+    annoLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
 
     // 1. 数据导入分组
     QGroupBox *groupImport = new QGroupBox("📂 数据导入与输出", this);
@@ -160,42 +170,58 @@ void MainWindow::initUI()
     importLayout->addWidget(btn_import_dir);
     importLayout->addWidget(btn_select_output);
 
-    // 2. 图片导航分组
-    QGroupBox *groupNav = new QGroupBox("🧭 图片导航", this);
-    QHBoxLayout *navLayout = new QHBoxLayout(groupNav);
+    QGroupBox *groupDatasetManage = new QGroupBox("已标注数据集管理", this);
+    QVBoxLayout *datasetManageLayout = new QVBoxLayout(groupDatasetManage);
+    m_datasetStatsLabel = new QLabel("未加载数据集", this);
+    m_datasetStatsLabel->setWordWrap(true);
+    m_datasetFilterCombo = new QComboBox(this);
+    m_datasetFilterCombo->addItems({"全部图片", "已标注", "未标注", "已修改"});
+    QPushButton *btn_apply_filter = new QPushButton("应用筛选", this);
+    QPushButton *btn_open_saved = new QPushButton("打开已保存标注", this);
+    QPushButton *btn_clear_current_anno = new QPushButton("清空当前图标注", this);
+    datasetManageLayout->addWidget(m_datasetStatsLabel);
+    datasetManageLayout->addWidget(m_datasetFilterCombo);
+    datasetManageLayout->addWidget(btn_apply_filter);
+    datasetManageLayout->addWidget(btn_open_saved);
+    datasetManageLayout->addWidget(btn_clear_current_anno);
+
     QPushButton *btn_prev = new QPushButton("⬅️ 上一张", this);
     QPushButton *btn_next = new QPushButton("下一张 ➡️", this);
-    navLayout->addWidget(btn_prev);
-    navLayout->addWidget(btn_next);
 
-    QGroupBox *groupView = new QGroupBox("图片修改", this);
-    QHBoxLayout *viewLayout = new QHBoxLayout(groupView);
     QPushButton *btn_rotate_left = new QPushButton("左转", this);
     QPushButton *btn_rotate_right = new QPushButton("右转", this);
     QPushButton *btn_reset_view = new QPushButton("显示复位", this);
-    viewLayout->addWidget(btn_rotate_left);
-    viewLayout->addWidget(btn_rotate_right);
-    viewLayout->addWidget(btn_reset_view);
 
     // 3. 标签管理分组
     QGroupBox *groupLabel = new QGroupBox("🏷️ 标签管理", this);
     QVBoxLayout *labelLayout = new QVBoxLayout(groupLabel);
+    labelLayout->setContentsMargins(10, 8, 10, 8);
+    labelLayout->setSpacing(4);
     m_labelInput = new QLineEdit(this);
     m_labelInput->setPlaceholderText("格式：0:cat,1:dog；可直接修改已有类别");
     QPushButton *btn_apply_label = new QPushButton("✅ 应用标签", this);
     QPushButton *btn_rename_label = new QPushButton("重命名", this);
     QPushButton *btn_delete_label = new QPushButton("删除类别", this);
+    m_labelInput->setMinimumHeight(28);
+    btn_apply_label->setMinimumHeight(28);
+    btn_rename_label->setMinimumHeight(28);
+    btn_delete_label->setMinimumHeight(28);
     QHBoxLayout *labelInputLayout = new QHBoxLayout();
+    labelInputLayout->setContentsMargins(0, 0, 0, 0);
+    labelInputLayout->setSpacing(6);
     labelInputLayout->addWidget(m_labelInput);
     labelInputLayout->addWidget(btn_apply_label);
     QHBoxLayout *labelToolsLayout = new QHBoxLayout();
+    labelToolsLayout->setContentsMargins(0, 0, 0, 0);
+    labelToolsLayout->setSpacing(6);
     labelToolsLayout->addWidget(btn_rename_label);
     labelToolsLayout->addWidget(btn_delete_label);
     
     m_labelCombo = new QComboBox(this);
+    m_labelCombo->setMinimumHeight(28);
     m_labelList = new QListWidget(this);
-    m_labelList->setMinimumHeight(90);
-    m_labelList->setMaximumHeight(140);
+    m_labelList->setMinimumHeight(54);
+    m_labelList->setMaximumHeight(76);
     labelLayout->addLayout(labelInputLayout);
     labelLayout->addWidget(new QLabel("已有类别：", this));
     labelLayout->addWidget(m_labelList);
@@ -206,35 +232,78 @@ void MainWindow::initUI()
     // 4. 操作与状态
     QPushButton *btn_save_anno = new QPushButton("💾 保存当前标注", this);
     btn_save_anno->setStyleSheet("background-color: #3498db; color: white; font-weight: bold; padding: 8px;");
-    QGroupBox *groupSplit = new QGroupBox("🧩 划分数据集", this);
-    QVBoxLayout *splitLayout = new QVBoxLayout(groupSplit);
-    QGridLayout *splitPercentLayout = new QGridLayout();
-    m_trainPercentEdit = new QLineEdit("80", this);
-    m_valPercentEdit = new QLineEdit("10", this);
-    m_testPercentEdit = new QLineEdit("10", this);
-    m_trainPercentEdit->setPlaceholderText("0-100");
-    m_valPercentEdit->setPlaceholderText("0-100");
-    m_testPercentEdit->setPlaceholderText("0-100");
-    splitPercentLayout->addWidget(new QLabel("训练集 (%)：", this), 0, 0);
-    splitPercentLayout->addWidget(m_trainPercentEdit, 0, 1);
-    splitPercentLayout->addWidget(new QLabel("验证集 (%)：", this), 1, 0);
-    splitPercentLayout->addWidget(m_valPercentEdit, 1, 1);
-    splitPercentLayout->addWidget(new QLabel("测试集 (%)：", this), 2, 0);
-    splitPercentLayout->addWidget(m_testPercentEdit, 2, 1);
-    QPushButton *btn_split_dataset = new QPushButton("划分数据集", this);
-    splitLayout->addLayout(splitPercentLayout);
-    splitLayout->addWidget(btn_split_dataset);
+    QHBoxLayout *undoRedoLayout = new QHBoxLayout();
+    QPushButton *btn_undo = new QPushButton("撤销 Ctrl+Z", this);
+    QPushButton *btn_redo = new QPushButton("重做 Ctrl+Y", this);
+    undoRedoLayout->addWidget(btn_undo);
+    undoRedoLayout->addWidget(btn_redo);
     m_statusLabel = new QLabel("状态：就绪", this);
     m_statusLabel->setStyleSheet("color: #7f8c8d; font-style: italic;");
     
     m_canvas = new CanvasLabel(this);
+    QWidget *canvasArea = new QWidget(this);
+    QVBoxLayout *canvasAreaLayout = new QVBoxLayout(canvasArea);
+    canvasAreaLayout->setContentsMargins(0, 0, 0, 0);
+    canvasAreaLayout->setSpacing(8);
+    QHBoxLayout *bottomNavLayout = new QHBoxLayout();
+    btn_prev->setMinimumHeight(34);
+    btn_next->setMinimumHeight(34);
+    btn_rotate_left->setMinimumHeight(34);
+    btn_rotate_right->setMinimumHeight(34);
+    btn_reset_view->setMinimumHeight(34);
+    btn_undo->setMinimumHeight(34);
+    btn_redo->setMinimumHeight(34);
+    bottomNavLayout->addStretch();
+    bottomNavLayout->addWidget(btn_prev);
+    bottomNavLayout->addWidget(btn_next);
+    bottomNavLayout->addWidget(btn_rotate_left);
+    bottomNavLayout->addWidget(btn_rotate_right);
+    bottomNavLayout->addWidget(btn_reset_view);
+    bottomNavLayout->addLayout(undoRedoLayout);
+    bottomNavLayout->addStretch();
+    m_imageSizeLabel = new QLabel("当前图片大小：-", this);
+    m_imageSizeLabel->setAlignment(Qt::AlignCenter);
+    m_imageSizeLabel->setMinimumHeight(24);
+    m_imageSizeLabel->setStyleSheet(
+        "QLabel { color:#34495e; background:#f8f9fa; border:1px solid #dcdde1; border-radius:4px; padding:3px 8px; }");
+    canvasAreaLayout->addWidget(m_canvas, 1);
+    canvasAreaLayout->addWidget(m_imageSizeLabel);
+    canvasAreaLayout->addLayout(bottomNavLayout);
+
+    QGroupBox *annotationInfoGroup = new QGroupBox("图像与标注信息", this);
+    QVBoxLayout *annotationInfoLayout = new QVBoxLayout(annotationInfoGroup);
+    annotationInfoLayout->setContentsMargins(8, 8, 8, 8);
+    annotationInfoLayout->setSpacing(4);
+    m_annotationInfoTable = new QTableWidget(this);
+    m_annotationInfoTable->setColumnCount(4);
+    m_annotationInfoTable->setHorizontalHeaderLabels({"图像", "标注数", "类别", "状态"});
+    m_annotationInfoTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_annotationInfoTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_annotationInfoTable->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_annotationInfoTable->setAlternatingRowColors(true);
+    m_annotationInfoTable->verticalHeader()->setVisible(false);
+    m_annotationInfoTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_annotationInfoTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
+    m_annotationInfoTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    m_annotationInfoTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
+    m_annotationInfoTable->setColumnWidth(1, 72);
+    m_annotationInfoTable->setColumnWidth(3, 120);
+    m_annotationInfoTable->setMinimumHeight(130);
+    m_annotationInfoTable->setMaximumHeight(180);
+    m_annotationInfoTable->setStyleSheet(
+        "QTableWidget { border:1px solid #dcdde1; border-radius:4px; font-size:12px; }"
+        "QHeaderView::section { background:#f5f6fa; padding:4px; border:0; border-bottom:1px solid #dcdde1; }");
+    annotationInfoLayout->addWidget(m_annotationInfoTable);
+    canvasAreaLayout->addWidget(annotationInfoGroup);
 
     // 信号连接
     connect(btn_import_single, &QPushButton::clicked, this, &MainWindow::importSingleImage);
     connect(btn_import_dir, &QPushButton::clicked, this, &MainWindow::importImageDir);
+    connect(btn_apply_filter, &QPushButton::clicked, this, &MainWindow::applyDatasetFilter);
+    connect(btn_open_saved, &QPushButton::clicked, this, &MainWindow::openSavedAnnotationDataset);
+    connect(btn_clear_current_anno, &QPushButton::clicked, this, &MainWindow::clearCurrentImageAnnotations);
     connect(btn_prev, &QPushButton::clicked, this, &MainWindow::prevImage);
     connect(btn_next, &QPushButton::clicked, this, &MainWindow::nextImage);
-    connect(btn_split_dataset, &QPushButton::clicked, this, &MainWindow::splitDataset);
     // 图片修改功能：这里不是视图旋转，而是生成新的 QImage，并同步旋转已有标注框坐标。
     // 修改后的图片暂存在 m_modifiedImages，保存数据集时覆盖输出到 train/val/test 对应图片文件。
     auto rotateCurrentImage = [=](qreal degrees) {
@@ -242,6 +311,7 @@ void MainWindow::initUI()
             return;
 
         const QString imagePath = m_imageList[m_currentIndex];
+        pushUndoState(imagePath);
         const QRectF oldRect(0, 0, m_currentImage.width(), m_currentImage.height());
         QTransform transform;
         transform.rotate(degrees);
@@ -274,6 +344,8 @@ void MainWindow::initUI()
         m_imagePan = QPointF(0, 0);
         m_annotationsDirty = true;
         updateCanvas();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
         m_statusLabel->setText("图片已旋转，保存数据集后生效");
     };
 
@@ -328,6 +400,7 @@ void MainWindow::initUI()
         refreshLabelControls(classId);
         m_annotationsDirty = true;
         updateCanvas();
+        refreshAnnotationInfoTable();
         m_statusLabel->setText(QString("类别 %1 已重命名为 %2").arg(classId).arg(name));
     });
     // 类别删除：删除类别本身，并移除所有使用该 classId 的已有标注框，避免保存出无效类别。
@@ -354,9 +427,23 @@ void MainWindow::initUI()
         refreshLabelControls();
         m_annotationsDirty = true;
         updateCanvas();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
         m_statusLabel->setText(QString("已删除类别 %1:%2").arg(classId).arg(name));
     });
     connect(btn_save_anno, &QPushButton::clicked, this, &MainWindow::saveAnnotation);
+    connect(btn_undo, &QPushButton::clicked, this, &MainWindow::undoEdit);
+    connect(btn_redo, &QPushButton::clicked, this, &MainWindow::redoEdit);
+    connect(m_annotationInfoTable, &QTableWidget::cellDoubleClicked, this, [=](int row, int) {
+        if (row < 0 || row >= m_imageList.size())
+            return;
+        if (m_currentIndex == row)
+            return;
+        m_currentIndex = row;
+        m_selectedAnnoIndex = -1;
+        loadCurrentImage();
+        refreshDatasetManagementInfo();
+    });
     connect(m_canvas, &CanvasLabel::mousePressed, this, &MainWindow::onCanvasPressed);
     connect(m_canvas, &CanvasLabel::mouseMoved, this, &MainWindow::onCanvasMoved);
     connect(m_canvas, &CanvasLabel::mouseReleased, this, &MainWindow::onCanvasReleased);
@@ -364,16 +451,21 @@ void MainWindow::initUI()
 
     // 布局组装
     annoLayout->addWidget(groupImport);
-    annoLayout->addWidget(groupNav);
-    annoLayout->addWidget(groupView);
+    annoLayout->addWidget(groupDatasetManage);
     annoLayout->addWidget(groupLabel);
     annoLayout->addWidget(btn_save_anno);
-    annoLayout->addWidget(groupSplit);
-    annoLayout->addStretch();
     annoLayout->addWidget(m_statusLabel);
 
-    mainLayout->addWidget(annoWidget);
-    mainLayout->addWidget(m_canvas, 1);
+    QScrollArea *annoScrollArea = new QScrollArea(this);
+    annoScrollArea->setWidgetResizable(true);
+    annoScrollArea->setFrameShape(QFrame::NoFrame);
+    annoScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    annoScrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    annoScrollArea->setFixedWidth(420);
+    annoScrollArea->setWidget(annoWidget);
+
+    mainLayout->addWidget(annoScrollArea);
+    mainLayout->addWidget(canvasArea, 1);
 }
 
 // 初始化右侧统一选项卡面板：对应评分表“菜单、工具栏、状态栏、视图的布局合理”。
@@ -463,6 +555,25 @@ QWidget* MainWindow::createTrainPanel()
     paramLayout->addWidget(new QLabel("图像尺寸 (Image Size)："), 6, 0);
     paramLayout->addWidget(m_imgszEdit, 6, 1);
 
+    QGroupBox *splitGroup = new QGroupBox("🧩 划分数据集", this);
+    QGridLayout *splitLayout = new QGridLayout(splitGroup);
+    splitLayout->setVerticalSpacing(10);
+    splitLayout->setHorizontalSpacing(10);
+    m_trainPercentEdit = new QLineEdit("80", this);
+    m_valPercentEdit = new QLineEdit("10", this);
+    m_testPercentEdit = new QLineEdit("10", this);
+    m_trainPercentEdit->setPlaceholderText("0-100");
+    m_valPercentEdit->setPlaceholderText("0-100");
+    m_testPercentEdit->setPlaceholderText("0-100");
+    QPushButton *btn_split_dataset = new QPushButton("划分数据集", this);
+    splitLayout->addWidget(new QLabel("训练集 (%)：", this), 0, 0);
+    splitLayout->addWidget(m_trainPercentEdit, 0, 1);
+    splitLayout->addWidget(new QLabel("验证集 (%)：", this), 1, 0);
+    splitLayout->addWidget(m_valPercentEdit, 1, 1);
+    splitLayout->addWidget(new QLabel("测试集 (%)：", this), 2, 0);
+    splitLayout->addWidget(m_testPercentEdit, 2, 1);
+    splitLayout->addWidget(btn_split_dataset, 3, 0, 1, 2);
+
     QHBoxLayout *btnLayout = new QHBoxLayout();
     btnLayout->setSpacing(20);
     m_startTrainBtn = new QPushButton("🚀 启动训练", this);
@@ -491,6 +602,7 @@ QWidget* MainWindow::createTrainPanel()
     m_trainChart->setStyleSheet("background:#fafafa; border:1px solid #dcdde1; border-radius:4px;");
     m_trainChart->installEventFilter(this);
 
+    trainLayout->addWidget(splitGroup);
     trainLayout->addWidget(paramGroup);
     trainLayout->addLayout(btnLayout);
     trainLayout->addWidget(new QLabel("📈 训练结果："));
@@ -507,6 +619,7 @@ QWidget* MainWindow::createTrainPanel()
         QString path = QFileDialog::getOpenFileName(this, "选择基础模型", "", "YOLO 模型 (*.pt *.yaml);;All Files (*.*)");
         if (!path.isEmpty()) m_trainModelEdit->setText(path);
     });
+    connect(btn_split_dataset, &QPushButton::clicked, this, &MainWindow::splitDataset);
     connect(m_startTrainBtn, &QPushButton::clicked, this, &MainWindow::startTrain);
     connect(m_stopTrainBtn, &QPushButton::clicked, this, &MainWindow::stopTrain);
 
@@ -555,13 +668,14 @@ QWidget* MainWindow::createExportPanel() {
 
     grid->addWidget(new QLabel("选择导出格式:"), 3, 0);
     m_exportFormatCombo = new QComboBox();
-    m_exportFormatCombo->addItems({"tflite", "onnx", "onnx-dynamic-int8", "onnx-static-ptq", "engine", "openvino", "ncnn"});
+    m_exportFormatCombo->addItems({"onnx", "onnx-dynamic-int8", "onnx-static-ptq", "engine"});
     grid->addWidget(m_exportFormatCombo, 3, 1, 1, 2);
 
-    grid->addWidget(new QLabel("INT8 量化加速:"), 4, 0);
+    QLabel *exportInt8Label = new QLabel("INT8 量化加速:");
     m_exportInt8Check = new QCheckBox("✅ 启用 (需配置校准数据集)");
     m_exportInt8Check->setChecked(true);
     m_exportInt8Check->setStyleSheet("QCheckBox { color: #2980b9; font-weight: bold; }");
+    grid->addWidget(exportInt8Label, 4, 0);
     grid->addWidget(m_exportInt8Check, 4, 1, 1, 2);
 
     // 静态PTQ校准图片目录行（仅 onnx-static-ptq 格式时显示）
@@ -587,7 +701,9 @@ QWidget* MainWindow::createExportPanel() {
         bool isStaticPtq = (fmt == "onnx-static-ptq");
         calibLabel->setVisible(isStaticPtq);
         m_calibDirRow->setVisible(isStaticPtq);
-        m_exportInt8Check->setVisible(fmt != "onnx-dynamic-int8" && fmt != "onnx-static-ptq" && fmt != "onnx");
+        const bool showInt8Check = fmt != "onnx-dynamic-int8" && fmt != "onnx-static-ptq" && fmt != "onnx";
+        exportInt8Label->setVisible(showInt8Check);
+        m_exportInt8Check->setVisible(showInt8Check);
     });
 
     QHBoxLayout *btnLayout = new QHBoxLayout();
@@ -661,9 +777,52 @@ void MainWindow::startExport() {
     }
     outputDir = outDir.absolutePath();
 
+    auto normalizeDataYaml = [](const QString &path) -> QString {
+        QString trimmed = path.trimmed();
+        if (trimmed.isEmpty())
+            return {};
+        QFileInfo info(trimmed);
+        if (info.isDir())
+            return QDir(info.absoluteFilePath()).filePath("data.yaml");
+        return info.absoluteFilePath();
+    };
+
+    dataPath = normalizeDataYaml(dataPath);
+    QStringList dataCandidates;
+    if (!dataPath.isEmpty())
+        dataCandidates << dataPath;
+    if (m_datasetPathEdit)
+        dataCandidates << normalizeDataYaml(m_datasetPathEdit->text());
+    if (!m_outputDir.isEmpty())
+        dataCandidates << QDir(m_outputDir).filePath("data.yaml");
+    dataCandidates << QDir(outputDir).filePath("data.yaml");
+    dataCandidates << QDir::current().absoluteFilePath("data.yaml");
+
+    for (const QString &candidate : dataCandidates) {
+        if (!candidate.isEmpty() && QFileInfo::exists(candidate)) {
+            dataPath = QFileInfo(candidate).absoluteFilePath();
+            if (m_exportDataEdit)
+                m_exportDataEdit->setText(dataPath);
+            break;
+        }
+    }
+
+    const bool needsDataYaml = (format == "onnx-static-ptq") || (format == "engine" && int8);
+    if (needsDataYaml && !QFileInfo::exists(dataPath)) {
+        QMessageBox::warning(
+            this,
+            "缺少 data.yaml",
+            "当前导出需要 data.yaml 作为校准数据配置。\n\n"
+            "请先在“模型训练”页点击“划分数据集”生成 data.yaml，"
+            "或者在“量化与导出”里手动选择已经生成的 data.yaml。");
+        return;
+    }
+
     m_exportLogEdit->clear();
     m_exportLogEdit->append("正在准备模型量化导出...\n");
     m_exportLogEdit->append("导出保存目录: " + outputDir + "\n");
+    if (QFileInfo::exists(dataPath))
+        m_exportLogEdit->append("数据配置: " + dataPath + "\n");
     m_startExportBtn->setEnabled(false);
 
     // 预计算导出后的 .onnx 路径，供 onExportFinished 自动填入推理面板
@@ -841,7 +1000,7 @@ void MainWindow::onExportFinished(int exitCode, QProcess::ExitStatus exitStatus)
             m_exportLogEdit->append("您可以前往单图测试或者应用中直接加载导出的模型。");
         }
     } else {
-        m_exportLogEdit->append("\n❌ 导出报错，请检查日志！确保相应的 Python 包已安装，如 onnx, onnxruntime, tflite_support 等。");
+        m_exportLogEdit->append("\n❌ 导出报错，请检查日志！ONNX 量化需要 onnx、onnxruntime；TensorRT engine 需要本机 TensorRT 环境。");
     }
 }
 
@@ -1250,6 +1409,7 @@ void MainWindow::applyLabels() {
 
     m_labelMap = parsedLabels;
     refreshLabelControls(selectedClassId);
+    refreshAnnotationInfoTable();
     m_annotationsDirty = true;
     m_statusLabel->setText(QString("已应用 %1 个类别").arg(m_labelMap.size()));
 }
@@ -1303,8 +1463,325 @@ void MainWindow::refreshLabelControls(int selectedClassId)
     m_labelInput->setText(parts.join(","));
 }
 
+EditSnapshot MainWindow::captureEditSnapshot(const QString &imagePath) const
+{
+    EditSnapshot snapshot;
+    snapshot.hasModifiedImage = m_modifiedImages.contains(imagePath);
+    snapshot.image = m_currentImage;
+    snapshot.annotations = m_annoData.value(imagePath);
+    snapshot.selectedAnnoIndex = m_selectedAnnoIndex;
+    return snapshot;
+}
+
+void MainWindow::restoreEditSnapshot(const QString &imagePath, const EditSnapshot &snapshot)
+{
+    m_currentImage = snapshot.image;
+    if (snapshot.hasModifiedImage)
+        m_modifiedImages[imagePath] = snapshot.image;
+    else
+        m_modifiedImages.remove(imagePath);
+
+    m_annoData[imagePath] = snapshot.annotations;
+    m_selectedAnnoIndex = snapshot.selectedAnnoIndex;
+    if (m_selectedAnnoIndex >= m_annoData.value(imagePath).size())
+        m_selectedAnnoIndex = -1;
+
+    m_drawing = false;
+    m_currentRect = QRectF();
+    m_interactMode = MainWindow::InteractMode::None;
+    m_currentHandle = MainWindow::ResizeHandle::None;
+    m_panningImage = false;
+    m_resizingImage = false;
+    m_imageZoom = 1.0;
+    m_imagePan = QPointF(0, 0);
+    m_annotationsDirty = true;
+    updateCanvas();
+    refreshDatasetManagementInfo();
+    refreshAnnotationInfoTable();
+}
+
+void MainWindow::pushUndoState(const QString &imagePath)
+{
+    if (imagePath.isEmpty() || m_currentImage.isNull())
+        return;
+
+    auto &stack = m_undoStacks[imagePath];
+    stack.append(captureEditSnapshot(imagePath));
+    constexpr int maxHistory = 30;
+    while (stack.size() > maxHistory)
+        stack.removeFirst();
+    m_redoStacks[imagePath].clear();
+}
+
+void MainWindow::undoEdit()
+{
+    if (m_currentIndex < 0 || m_currentIndex >= m_imageList.size())
+        return;
+    const QString imagePath = m_imageList[m_currentIndex];
+    auto &undoStack = m_undoStacks[imagePath];
+    if (undoStack.isEmpty()) {
+        m_statusLabel->setText("没有可撤销的操作");
+        return;
+    }
+
+    m_redoStacks[imagePath].append(captureEditSnapshot(imagePath));
+    EditSnapshot snapshot = undoStack.takeLast();
+    restoreEditSnapshot(imagePath, snapshot);
+    m_statusLabel->setText("已撤销");
+}
+
+void MainWindow::redoEdit()
+{
+    if (m_currentIndex < 0 || m_currentIndex >= m_imageList.size())
+        return;
+    const QString imagePath = m_imageList[m_currentIndex];
+    auto &redoStack = m_redoStacks[imagePath];
+    if (redoStack.isEmpty()) {
+        m_statusLabel->setText("没有可重做的操作");
+        return;
+    }
+
+    m_undoStacks[imagePath].append(captureEditSnapshot(imagePath));
+    EditSnapshot snapshot = redoStack.takeLast();
+    restoreEditSnapshot(imagePath, snapshot);
+    m_statusLabel->setText("已重做");
+}
+
 void MainWindow::selectOutputDir() {
     m_outputDir = QFileDialog::getExistingDirectory(this, "选择输出目录");
+}
+
+void MainWindow::refreshDatasetManagementInfo()
+{
+    if (!m_datasetStatsLabel)
+        return;
+
+    const QStringList source = m_allImageList.isEmpty() ? m_imageList : m_allImageList;
+    int annotated = 0;
+    int modified = 0;
+    for (const QString &imagePath : source) {
+        if (!m_annoData.value(imagePath).isEmpty())
+            annotated++;
+        if (m_modifiedImages.contains(imagePath))
+            modified++;
+    }
+    int currentNumber = (m_currentIndex >= 0 && m_currentIndex < m_imageList.size()) ? m_currentIndex + 1 : 0;
+    m_datasetStatsLabel->setText(
+        QString("总数：%1  已标注：%2  未标注：%3  已修改：%4\n当前筛选：%5 / %6")
+            .arg(source.size())
+            .arg(annotated)
+            .arg(qMax(0, source.size() - annotated))
+            .arg(modified)
+            .arg(currentNumber)
+            .arg(m_imageList.size()));
+}
+
+void MainWindow::refreshAnnotationInfoTable()
+{
+    if (!m_annotationInfoTable)
+        return;
+
+    m_annotationInfoTable->setRowCount(m_imageList.size());
+    for (int row = 0; row < m_imageList.size(); ++row) {
+        const QString imagePath = m_imageList.at(row);
+        const auto annos = m_annoData.value(imagePath);
+
+        QMap<int, int> classCounts;
+        for (const auto &anno : annos)
+            classCounts[anno.classId]++;
+
+        QStringList classParts;
+        for (auto it = classCounts.cbegin(); it != classCounts.cend(); ++it) {
+            const QString className = m_labelMap.value(it.key(), QString::number(it.key()));
+            classParts << QString("%1:%2").arg(className).arg(it.value());
+        }
+
+        QStringList statusParts;
+        if (row == m_currentIndex)
+            statusParts << "当前";
+        statusParts << (annos.isEmpty() ? "未标注" : "已标注");
+        if (m_modifiedImages.contains(imagePath))
+            statusParts << "已修改";
+
+        auto *imageItem = new QTableWidgetItem(QFileInfo(imagePath).fileName());
+        imageItem->setToolTip(imagePath);
+        auto *countItem = new QTableWidgetItem(QString::number(annos.size()));
+        countItem->setTextAlignment(Qt::AlignCenter);
+        auto *classItem = new QTableWidgetItem(classParts.isEmpty() ? "-" : classParts.join(", "));
+        auto *statusItem = new QTableWidgetItem(statusParts.join(" / "));
+
+        m_annotationInfoTable->setItem(row, 0, imageItem);
+        m_annotationInfoTable->setItem(row, 1, countItem);
+        m_annotationInfoTable->setItem(row, 2, classItem);
+        m_annotationInfoTable->setItem(row, 3, statusItem);
+    }
+
+    if (m_currentIndex >= 0 && m_currentIndex < m_imageList.size())
+        m_annotationInfoTable->selectRow(m_currentIndex);
+
+    m_annotationInfoTable->setColumnWidth(1, 72);
+    m_annotationInfoTable->setColumnWidth(3, 120);
+}
+
+void MainWindow::applyDatasetFilter()
+{
+    const QStringList source = m_allImageList.isEmpty() ? m_imageList : m_allImageList;
+    if (source.isEmpty()) {
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
+        return;
+    }
+
+    QString currentPath;
+    if (m_currentIndex >= 0 && m_currentIndex < m_imageList.size())
+        currentPath = m_imageList[m_currentIndex];
+
+    QStringList filtered;
+    const int mode = m_datasetFilterCombo ? m_datasetFilterCombo->currentIndex() : 0;
+    for (const QString &imagePath : source) {
+        const bool annotated = !m_annoData.value(imagePath).isEmpty();
+        const bool modified = m_modifiedImages.contains(imagePath);
+        if (mode == 1 && !annotated)
+            continue;
+        if (mode == 2 && annotated)
+            continue;
+        if (mode == 3 && !modified)
+            continue;
+        filtered << imagePath;
+    }
+
+    if (filtered.isEmpty()) {
+        QMessageBox::information(this, "筛选结果", "没有符合条件的图片。");
+        return;
+    }
+
+    m_imageList = filtered;
+    int keepIndex = currentPath.isEmpty() ? -1 : m_imageList.indexOf(currentPath);
+    m_currentIndex = keepIndex >= 0 ? keepIndex : 0;
+    m_selectedAnnoIndex = -1;
+    loadCurrentImage();
+    refreshDatasetManagementInfo();
+    refreshAnnotationInfoTable();
+}
+
+void MainWindow::openSavedAnnotationDataset()
+{
+    if (!confirmDiscardAnnotations())
+        return;
+
+    QString root = m_outputDir;
+    if (root.isEmpty() || !QDir(root).exists()) {
+        root = QFileDialog::getExistingDirectory(this, "选择包含 annotations 的数据集目录");
+    }
+    if (root.isEmpty())
+        return;
+
+    QDir rootDir(root);
+    QDir imageDir(rootDir.absoluteFilePath("annotations/images"));
+    QDir labelDir(rootDir.absoluteFilePath("annotations/labels"));
+    if (!imageDir.exists() || !labelDir.exists()) {
+        QMessageBox::warning(this, "无法打开", "该目录下没有 annotations/images 和 annotations/labels。");
+        return;
+    }
+
+    m_outputDir = rootDir.absolutePath();
+    m_imageList = imageDir.entryList({"*.png","*.jpg","*.jpeg","*.bmp","*.tif","*.tiff","*.webp"}, QDir::Files);
+    for (QString &imageName : m_imageList)
+        imageName = imageDir.absoluteFilePath(imageName);
+    m_allImageList = m_imageList;
+
+    m_annoData.clear();
+    m_modifiedImages.clear();
+    m_undoStacks.clear();
+    m_redoStacks.clear();
+    m_labelMap.clear();
+    m_selectedAnnoIndex = -1;
+    m_annotationsDirty = false;
+
+    QFile classFile(rootDir.absoluteFilePath("classes.txt"));
+    if (classFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&classFile);
+        int classId = 0;
+        while (!in.atEnd()) {
+            QString name = in.readLine().trimmed();
+            if (!name.isEmpty())
+                m_labelMap[classId++] = name;
+        }
+        classFile.close();
+    }
+
+    for (const QString &imagePath : m_imageList) {
+        QFileInfo imageInfo(imagePath);
+        QFile labelFile(labelDir.absoluteFilePath(imageInfo.completeBaseName() + ".txt"));
+        if (!labelFile.open(QIODevice::ReadOnly | QIODevice::Text))
+            continue;
+
+        QImageReader reader(imagePath);
+        QSize size = reader.size();
+        if (size.isEmpty())
+            continue;
+
+        QVector<Annotation> annos;
+        QTextStream in(&labelFile);
+        while (!in.atEnd()) {
+            QString line = in.readLine().trimmed();
+            if (line.isEmpty())
+                continue;
+            QStringList parts = line.split(" ", Qt::SkipEmptyParts);
+            if (parts.size() < 5)
+                continue;
+            int cId = parts[0].toInt();
+            qreal cx = parts[1].toDouble();
+            qreal cy = parts[2].toDouble();
+            qreal w = parts[3].toDouble();
+            qreal h = parts[4].toDouble();
+            Annotation anno;
+            anno.classId = cId;
+            anno.x1 = (cx - w / 2.0) * size.width();
+            anno.y1 = (cy - h / 2.0) * size.height();
+            anno.x2 = (cx + w / 2.0) * size.width();
+            anno.y2 = (cy + h / 2.0) * size.height();
+            annos.append(anno);
+            if (!m_labelMap.contains(cId))
+                m_labelMap[cId] = QString("Class_%1").arg(cId);
+        }
+        m_annoData[imagePath] = annos;
+    }
+
+    refreshLabelControls();
+    if (m_datasetFilterCombo)
+        m_datasetFilterCombo->setCurrentIndex(0);
+    m_currentIndex = m_imageList.isEmpty() ? -1 : 0;
+    if (m_currentIndex >= 0)
+        loadCurrentImage();
+    else
+        updateCanvas();
+    refreshDatasetManagementInfo();
+    refreshAnnotationInfoTable();
+    m_statusLabel->setText("已打开保存的标注数据集");
+}
+
+void MainWindow::clearCurrentImageAnnotations()
+{
+    if (m_currentIndex < 0 || m_currentIndex >= m_imageList.size())
+        return;
+    const QString imagePath = m_imageList[m_currentIndex];
+    if (m_annoData.value(imagePath).isEmpty()) {
+        m_statusLabel->setText("当前图片没有标注");
+        return;
+    }
+    if (QMessageBox::question(this, "清空当前图标注", "确定清空当前图片的所有标注框吗？")
+            != QMessageBox::Yes)
+        return;
+
+    pushUndoState(imagePath);
+    m_annoData[imagePath].clear();
+    m_selectedAnnoIndex = -1;
+    m_annotationsDirty = true;
+    updateCanvas();
+    refreshDatasetManagementInfo();
+    refreshAnnotationInfoTable();
+    m_statusLabel->setText("已清空当前图片标注");
 }
 
 void MainWindow::importSingleImage() {
@@ -1316,12 +1793,17 @@ void MainWindow::importSingleImage() {
     QString path = QFileDialog::getOpenFileName(this, "选择图片", "", "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)");
     if(!path.isEmpty()) {
         m_imageList = {path};
+        m_allImageList = m_imageList;
         m_currentIndex = 0;
         m_annoData.clear();      // 清除旧标注，避免残留
         m_modifiedImages.clear();
+        m_undoStacks.clear();
+        m_redoStacks.clear();
         m_selectedAnnoIndex = -1;
         m_annotationsDirty = false;
         loadCurrentImage();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
     }
 }
 
@@ -1339,6 +1821,8 @@ void MainWindow::importImageDir() {
     // 清空现有的标注记录
     m_annoData.clear();
     m_modifiedImages.clear();
+    m_undoStacks.clear();
+    m_redoStacks.clear();
     m_annotationsDirty = false;
 
     // 尝试读取 classes.txt 文件来自动补充类别
@@ -1435,17 +1919,22 @@ void MainWindow::importImageDir() {
     }
 
     m_currentIndex = 0;
+    m_allImageList = m_imageList;
     if(m_imageList.size() > 0) {
         loadCurrentImage();
     } else {
         QMessageBox::information(this, "提示", "该文件夹中没有找到 png/jpg/jpeg 图片。");
     }
+    refreshDatasetManagementInfo();
+    refreshAnnotationInfoTable();
 }
 
 void MainWindow::prevImage() {
     if(m_currentIndex>0) {
         m_currentIndex--;
         loadCurrentImage();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
     }
 }
 
@@ -1453,6 +1942,8 @@ void MainWindow::nextImage() {
     if(m_currentIndex<m_imageList.size()-1) {
         m_currentIndex++;
         loadCurrentImage();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
     }
 }
 
@@ -1495,6 +1986,8 @@ void MainWindow::onCanvasPressed(QMouseEvent *event) {
     if (m_selectedAnnoIndex >= 0) {
         m_currentHandle = hitTestHandle(event->pos(), m_selectedAnnoIndex);
         if (m_currentHandle != MainWindow::ResizeHandle::None) {
+            if (m_currentIndex >= 0 && m_currentIndex < m_imageList.size())
+                pushUndoState(m_imageList[m_currentIndex]);
             m_interactMode = MainWindow::InteractMode::Resize;
             return;
         }
@@ -1504,6 +1997,8 @@ void MainWindow::onCanvasPressed(QMouseEvent *event) {
     int hitIndex = hitTest(event->pos());
     if (hitIndex >= 0) {
         m_selectedAnnoIndex = hitIndex;
+        if (m_currentIndex >= 0 && m_currentIndex < m_imageList.size())
+            pushUndoState(m_imageList[m_currentIndex]);
         m_interactMode = MainWindow::InteractMode::Move;
         updateCanvas();
         return;
@@ -1617,6 +2112,7 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
         if (!m_imagePanStartImage.isNull()
                 && (dx != 0 || dy != 0)
                 && m_currentIndex >= 0 && m_currentIndex < m_imageList.size()) {
+            pushUndoState(m_imageList[m_currentIndex]);
             QImage shifted(m_imagePanStartImage.size(), m_imagePanStartImage.format());
             if (shifted.format() == QImage::Format_Invalid)
                 shifted = QImage(m_imagePanStartImage.size(), QImage::Format_ARGB32);
@@ -1647,6 +2143,8 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
         m_imagePanStartImage = QImage();
         m_imagePanStartAnnotations.clear();
         updateCanvas();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
         m_canvas->setCursor(Qt::CrossCursor);
         return;
     }
@@ -1658,6 +2156,7 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
                 && qAbs(factor - 1.0) > 0.01
                 && m_currentIndex >= 0 && m_currentIndex < m_imageList.size()) {
             const QString imagePath = m_imageList[m_currentIndex];
+            pushUndoState(imagePath);
             QSize newSize(qMax(1, qRound(m_imageResizeStartImage.width() * factor)),
                           qMax(1, qRound(m_imageResizeStartImage.height() * factor)));
             m_currentImage = m_imageResizeStartImage.scaled(
@@ -1689,6 +2188,8 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
         m_imageResizeStartImage = QImage();
         m_imageResizeStartAnnotations.clear();
         updateCanvas();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
         return;
     }
 
@@ -1709,6 +2210,7 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
             anno.y2 = qBound(0.0, qMax(p1.y(), p2.y()), (qreal)m_currentImage.height());
 
             if (m_currentIndex >= 0 && m_currentIndex < m_imageList.size()) {
+                pushUndoState(m_imageList[m_currentIndex]);
                 m_annoData[m_imageList[m_currentIndex]].append(anno);
                 m_selectedAnnoIndex = m_annoData[m_imageList[m_currentIndex]].size() - 1; // 选中新画的框
                 m_annotationsDirty = true;
@@ -1718,6 +2220,8 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
         m_currentRect = QRectF();
         updateCanvas();
         m_statusLabel->setText(added ? "已添加标注框" : "请先设置并选择标签");
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
     } else if (m_interactMode == MainWindow::InteractMode::Move || m_interactMode == MainWindow::InteractMode::Resize) {
         if (m_selectedAnnoIndex >= 0) {
             auto& annos = m_annoData[m_imageList[m_currentIndex]];
@@ -1733,6 +2237,8 @@ void MainWindow::onCanvasReleased(QMouseEvent *event) {
         }
         m_interactMode = MainWindow::InteractMode::None;
         updateCanvas();
+        refreshDatasetManagementInfo();
+        refreshAnnotationInfoTable();
     }
 }
 
@@ -1776,6 +2282,7 @@ void MainWindow::onCanvasDoubleClicked(QMouseEvent *event)
     if (!ok || selected.isEmpty())
         return;
 
+    pushUndoState(m_imageList[m_currentIndex]);
     annos[hitIndex].classId = itemToClassId.value(selected, currentClassId);
     m_selectedAnnoIndex = hitIndex;
     m_interactMode = MainWindow::InteractMode::None;
@@ -1788,6 +2295,8 @@ void MainWindow::onCanvasDoubleClicked(QMouseEvent *event)
     }
     updateCanvas();
     m_statusLabel->setText(QString("已将选中框类别改为 %1").arg(m_labelMap.value(annos[hitIndex].classId)));
+    refreshDatasetManagementInfo();
+    refreshAnnotationInfoTable();
 }
 
 void MainWindow::loadCurrentImage() {
@@ -1800,6 +2309,7 @@ void MainWindow::loadCurrentImage() {
     else
         m_currentImage.load(imagePath);
     updateCanvas();
+    refreshAnnotationInfoTable();
     m_statusLabel->setText("已加载："+QFileInfo(imagePath).fileName());
 }
 
@@ -1810,13 +2320,25 @@ void MainWindow::updateCanvas() {
     if(m_currentImage.isNull()){
         m_canvas->clear();
         m_canvas->setStyleSheet("background-color:#f0f0f0; border:1px solid #ccc;");
+        if (m_imageSizeLabel)
+            m_imageSizeLabel->setText("当前图片大小：-");
         return;
     }
 
-    // 1. 计算缩放比例和偏移
-    qreal fitScale = qMin((qreal)m_canvas->width() / m_currentImage.width(),
-                          (qreal)m_canvas->height() / m_currentImage.height());
-    m_scale = qMax(0.01, fitScale * m_imageZoom);
+    if (m_imageSizeLabel) {
+        const QString fileName = (m_currentIndex >= 0 && m_currentIndex < m_imageList.size())
+            ? QFileInfo(m_imageList[m_currentIndex]).fileName()
+            : QString("当前图片");
+        m_imageSizeLabel->setText(
+            QString("当前图片大小：%1 x %2 px    %3")
+                .arg(m_currentImage.width())
+                .arg(m_currentImage.height())
+                .arg(fileName));
+    }
+
+    // 1. 使用真实显示比例，不按画布大小自适应缩放。
+    // m_imageZoom 为 1.0 时按图片原始像素尺寸显示，拖动缩放时才改变显示比例。
+    m_scale = qMax(0.01, m_imageZoom);
     m_offsetX = (m_canvas->width() - m_currentImage.width() * m_scale) / 2.0 + m_imagePan.x();
     m_offsetY = (m_canvas->height() - m_currentImage.height() * m_scale) / 2.0 + m_imagePan.y();
 
@@ -1916,7 +2438,7 @@ void MainWindow::updateCanvas() {
 void MainWindow::saveAnnotation() {
     // 保存标注数据集：对应评分表“数据集”“标注数据集的管理”“保存训练结果前的数据准备”。
     // 这里现在只保存“原始打标结果”，不再自动划分 train/val/test。
-    // 划分数据集由保存按钮下方的“划分数据集”区域单独完成，避免每次保存标注都重建训练集。
+    // 划分数据集由“模型训练”页单独完成，避免每次保存标注都重建训练集。
     if(m_outputDir.isEmpty()){
         QMessageBox::warning(this,"错误","请先选择输出目录！");
         return;
@@ -2258,6 +2780,8 @@ void MainWindow::splitDataset()
     }
 
     m_datasetPathEdit->setText(dataYamlPath);
+    if (m_exportDataEdit)
+        m_exportDataEdit->setText(dataYamlPath);
     QMessageBox::information(
         this,
         canceled ? "划分已取消" : "划分完成",
@@ -2346,14 +2870,29 @@ MainWindow::ResizeHandle MainWindow::hitTestHandle(QPoint pos, int annoIndex) {
 }
 
 void MainWindow::keyPressEvent(QKeyEvent *event) {
+    if (event->matches(QKeySequence::Undo)) {
+        undoEdit();
+        return;
+    }
+    if (event->matches(QKeySequence::Redo)
+            || (event->key() == Qt::Key_Z
+                && event->modifiers().testFlag(Qt::ControlModifier)
+                && event->modifiers().testFlag(Qt::ShiftModifier))) {
+        redoEdit();
+        return;
+    }
+
     if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) {
         if (m_currentIndex >= 0 && m_selectedAnnoIndex >= 0) {
             auto& annos = m_annoData[m_imageList[m_currentIndex]];
             if (m_selectedAnnoIndex < annos.size()) {
+                pushUndoState(m_imageList[m_currentIndex]);
                 annos.remove(m_selectedAnnoIndex);
                 m_selectedAnnoIndex = -1;
                 m_annotationsDirty = true;
                 updateCanvas();
+                refreshDatasetManagementInfo();
+                refreshAnnotationInfoTable();
                 m_statusLabel->setText("已删除标注框");
             }
         }

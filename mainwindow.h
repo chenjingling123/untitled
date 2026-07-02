@@ -35,6 +35,14 @@ struct Annotation
     qreal x1, y1, x2, y2;
 };
 
+struct EditSnapshot
+{
+    QImage image;
+    QVector<Annotation> annotations;
+    bool hasModifiedImage = false;
+    int selectedAnnoIndex = -1;
+};
+
 class CanvasLabel : public QLabel
 {
     Q_OBJECT
@@ -72,6 +80,9 @@ private slots:
     void importSingleImage();
     void importImageDir();
     void splitDataset();
+    void openSavedAnnotationDataset();
+    void applyDatasetFilter();
+    void clearCurrentImageAnnotations();
     void prevImage();
     void nextImage();
     void onCanvasPressed(QMouseEvent *event);
@@ -115,6 +126,13 @@ private:
     void saveAnnotation();
     bool confirmDiscardAnnotations();
     void refreshLabelControls(int selectedClassId = -1);
+    void refreshDatasetManagementInfo();
+    void refreshAnnotationInfoTable();
+    EditSnapshot captureEditSnapshot(const QString &imagePath) const;
+    void restoreEditSnapshot(const QString &imagePath, const EditSnapshot &snapshot);
+    void pushUndoState(const QString &imagePath);
+    void undoEdit();
+    void redoEdit();
     QTransform imageToScreenTransform() const;
     QPolygonF getAnnoScreenPolygon(const Annotation& anno) const;
     QRectF getImageScreenRect() const;
@@ -128,10 +146,13 @@ private:
 private:
     // 标注数据
     QStringList m_imageList;
+    QStringList m_allImageList;
     int m_currentIndex = -1;
     QImage m_currentImage;
     QMap<QString, QImage> m_modifiedImages;
     QMap<QString, QVector<Annotation>> m_annoData;
+    QMap<QString, QVector<EditSnapshot>> m_undoStacks;
+    QMap<QString, QVector<EditSnapshot>> m_redoStacks;
     QMap<int, QString> m_labelMap;
     QString m_outputDir;
     bool m_annotationsDirty = false;
@@ -164,9 +185,13 @@ private:
     QPoint m_lastMousePos;
 
     CanvasLabel* m_canvas;
+    QLabel* m_imageSizeLabel = nullptr;
     QLineEdit* m_labelInput;
     QComboBox* m_labelCombo;
     QListWidget* m_labelList = nullptr;
+    QTableWidget* m_annotationInfoTable = nullptr;
+    QLabel* m_datasetStatsLabel = nullptr;
+    QComboBox* m_datasetFilterCombo = nullptr;
     QLineEdit* m_trainPercentEdit = nullptr;
     QLineEdit* m_valPercentEdit = nullptr;
     QLineEdit* m_testPercentEdit = nullptr;
